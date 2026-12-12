@@ -9,7 +9,7 @@ app.use(express.json());
 
 // ----- MySQL -----
 // The password comes from the MYSQL_PASSWORD environment variable, never from this file.
-const mysqlConnection = mysql.createConnection({
+const connection = mysql.createConnection({
   host: 'localhost',
   user: 'root',
   password: process.env.MYSQL_PASSWORD || '',
@@ -17,18 +17,17 @@ const mysqlConnection = mysql.createConnection({
 });
 
 const verifyMySQLConnection = () => {
-  mysqlConnection.connect((err) => {
+  connection.connect((err) => {
     if (err) {
       console.error('Error connecting to MySQL:', err.message);
       return;
     }
-    console.log('MySQL connected as id ' + mysqlConnection.threadId);
+    console.log('MySQL connected as id ' + connection.threadId);
   });
 };
 
 // ----- MongoDB -----
-mongoose
-  .connect('mongodb://localhost:27017/companyDB')
+mongoose.connect('mongodb://localhost:27017/companyDB')
   .then(() => console.log('MongoDB connected successfully'))
   .catch((err) => console.error('MongoDB connection error:', err.message));
 
@@ -78,11 +77,11 @@ app.delete('/projects/:id', async (req, res) => {
 
 // ----- MySQL routes -----
 app.get('/employees', (req, res) => {
-  mysqlConnection.query('SELECT * FROM employees', (err, results) => {
+  connection.query('SELECT * FROM employees', (err, results) => {
     if (err) {
       return res.status(500).json({ error: err.message });
     }
-    res.json(results);
+    res.status(200).json(results);
   });
 });
 
@@ -92,7 +91,7 @@ app.post('/employees', (req, res) => {
     return res.status(400).json({ error: 'name, position, and salary are required' });
   }
 
-  mysqlConnection.query(
+  connection.query(
     'INSERT INTO employees (name, position, salary) VALUES (?, ?, ?)',
     [name, position, salary],
     (err, results) => {
@@ -105,7 +104,7 @@ app.post('/employees', (req, res) => {
 });
 
 app.delete('/employees/:id', (req, res) => {
-  mysqlConnection.query('DELETE FROM employees WHERE id = ?', [req.params.id], (err, results) => {
+  connection.query('DELETE FROM employees WHERE id = ?', [req.params.id], (err, results) => {
     if (err) {
       return res.status(500).json({ error: err.message });
     }
